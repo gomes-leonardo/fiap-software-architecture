@@ -30,4 +30,33 @@ describe('HealthController', () => {
       response: { status: 'error', database: 'disconnected' },
     });
   });
+
+  describe('live', () => {
+    it('should return ok without touching the database, even when it is unreachable', () => {
+      const query = jest.fn().mockRejectedValue(new Error('ECONNREFUSED'));
+      const controller = createController(query);
+
+      expect(controller.live()).toEqual({ status: 'ok' });
+      expect(query).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('ready', () => {
+    it('should return ok/connected when the database answers', async () => {
+      const query = jest.fn().mockResolvedValue([{ '?column?': 1 }]);
+      const controller = createController(query);
+
+      await expect(controller.ready()).resolves.toEqual({
+        status: 'ok',
+        database: 'connected',
+      });
+    });
+
+    it('should throw 503 when the database is unreachable', async () => {
+      const query = jest.fn().mockRejectedValue(new Error('ECONNREFUSED'));
+      const controller = createController(query);
+
+      await expect(controller.ready()).rejects.toBeInstanceOf(ServiceUnavailableException);
+    });
+  });
 });

@@ -1493,6 +1493,70 @@
         ]
       }
     },
+    "/health/live": {
+      "get": {
+        "description": "Nao consulta o banco. Usada pela livenessProbe: reiniciar a API nao conserta um banco fora do ar, entao a queda do banco nao deve matar o pod.",
+        "operationId": "HealthController_live",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "status": "ok"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Liveness: o processo responde",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "description": "Retorna 503 quando o banco esta inacessivel, para o Kubernetes tirar o pod do Service sem reinicia-lo. Usada pelas probes de readiness e startup.",
+        "operationId": "HealthController_ready",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "status": "ok",
+                    "database": "connected"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "status": "error",
+                    "database": "disconnected"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Readiness: o processo responde e o banco tambem",
+        "tags": [
+          "health"
+        ]
+      }
+    },
     "/webhooks/service-orders/{id}/status": {
       "post": {
         "description": "Endpoint de integracao para sistemas sem login (gateway de email, sistema de pagamento). Autentica por segredo pre-compartilhado (`WEBHOOK_SECRET`), enviado em `Authorization: Bearer <segredo>` ou, como alternativa, no campo `token` do corpo. As mesmas regras de transicao do endpoint autenticado se aplicam.",

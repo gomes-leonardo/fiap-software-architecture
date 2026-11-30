@@ -41,6 +41,31 @@ export class HealthController {
     },
   })
   async check(): Promise<HealthResponse> {
+    return this.ready();
+  }
+
+  @Get('live')
+  @ApiOperation({
+    summary: 'Liveness: o processo responde',
+    description:
+      'Nao consulta o banco. Usada pela livenessProbe: reiniciar a API nao ' +
+      'conserta um banco fora do ar, entao a queda do banco nao deve matar o pod.',
+  })
+  @ApiResponse({ status: 200, schema: { example: { status: 'ok' } } })
+  live(): Pick<HealthResponse, 'status'> {
+    return { status: 'ok' };
+  }
+
+  @Get('ready')
+  @ApiOperation({
+    summary: 'Readiness: o processo responde e o banco tambem',
+    description:
+      'Retorna 503 quando o banco esta inacessivel, para o Kubernetes tirar o ' +
+      'pod do Service sem reinicia-lo. Usada pelas probes de readiness e startup.',
+  })
+  @ApiResponse({ status: 200, schema: { example: { status: 'ok', database: 'connected' } } })
+  @ApiResponse({ status: 503, schema: { example: { status: 'error', database: 'disconnected' } } })
+  async ready(): Promise<HealthResponse> {
     if (!(await this.isDatabaseReachable())) {
       throw new ServiceUnavailableException({
         status: 'error',
