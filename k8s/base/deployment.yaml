@@ -93,32 +93,30 @@ spec:
           # que a liveness comece a contar.
           startupProbe:
             httpGet:
-              path: /health
+              path: /health/ready
               port: http
             periodSeconds: 5
             timeoutSeconds: 3
             failureThreshold: 30
-          # GET /health faz um `SELECT 1` e responde 503 se o banco nao
+          # GET /health/ready faz um `SELECT 1` e responde 503 se o banco nao
           # responder. Na readiness isso e exatamente o comportamento desejado:
           # pod sem banco sai do Service e para de receber trafego.
           readinessProbe:
             httpGet:
-              path: /health
+              path: /health/ready
               port: http
             periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 3
             successThreshold: 1
-          # Mesma rota na liveness, mas com tolerancia de ~2 minutos
-          # (6 x 20s). O trade-off e consciente: como /health depende do banco,
-          # uma queda prolongada do Postgres reinicia os pods do app, o que nao
-          # conserta nada. A janela larga evita restart em blip de rede; se o
-          # banco cair de verdade, a readiness ja tirou todo mundo do
-          # balanceamento antes. A alternativa — liveness em tcpSocket, sem
-          # tocar no banco — foi descartada por nao detectar event loop travado.
+          # A liveness usa GET /health/live, que nao toca no banco. Reiniciar a
+          # API nao conserta um banco fora do ar: antes, com /health nas duas
+          # probes, cada queda do Neon reiniciava pods saudaveis (#91). Como a
+          # rota e HTTP, um event loop travado continua sendo detectado, o que
+          # um tcpSocket nao faria.
           livenessProbe:
             httpGet:
-              path: /health
+              path: /health/live
               port: http
             periodSeconds: 20
             timeoutSeconds: 5
